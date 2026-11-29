@@ -145,6 +145,12 @@ L'orientation des blocs vanilla est fournie (troncs, escaliers, lianes, torches,
 YmirBlockRotationRegistry.inst().register((metadata, rotation) -> metadata + rotation.getQuarters() & 3, MyBlocks.STATUE);
 ```
 
+Les structures de la carte (forteresses du Nether, temples et cabanes de sorcière, villages, puits de mine, forteresses de l'End) se lisent dans son dossier `data/` (`Fortress.dat`, `Temple.dat`…, le format d'une sauvegarde vanilla, comme les écrit PalaWorldGen), une seule fois par carte et en arrière-plan à la préparation du premier monde qui l'utilise, puis restent en mémoire, partagées par tous ses mondes. Chaque monde les voit avec le même décalage et la même rotation que ses chunks : une pièce de forteresse est exactement là où sont ses briques. Elles sont rangées par chunk : un point hors de toute structure ne coûte qu'une recherche, et la liste du biome s'applique comme avant. Dans une pièce, les créatures qui apparaissent sont celles de la structure, comme dans un monde généré : en forteresse blazes, squelettes (squelettes wither au Nether), cochons-zombies et cubes de magma, aussi sur les briques du Nether de toute la boîte de la forteresse ; en cabane de sorcière, des sorcières. La recherche de structure (`func_147416_a` du fournisseur de chunks, par exemple l'œil de l'Ender pour `Stronghold`) donne le centre de la première pièce la plus proche dans le monde. Une carte sans dossier `data/` n'a pas de structure. Un mod ajoute les créatures de ses structures (nom du fichier, `pieces` pour ne garder que les structures dont la première pièce a cet identifiant, `ground` pour toute la boîte de la structure au-dessus de ce bloc) :
+
+```java
+YmirStructureSpawnRegistry.inst().register("Tower", YmirStructureSpawn.create(EnumCreatureType.monster, MyMobs.TOWER_SPAWNS).ground(MyBlocks.TOWER_BRICK));
+```
+
 ### Limiter le monde à sa zone utile
 
 ```java

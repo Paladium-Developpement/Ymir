@@ -16,6 +16,7 @@ import fr.paladium.ymir.internal.world.YmirWorldFiles;
 import fr.paladium.ymir.internal.world.YmirWorldSaves;
 import fr.paladium.ymir.internal.world.YmirWorldZones;
 import fr.paladium.ymir.internal.world.backend.YmirWorldBackend;
+import fr.paladium.ymir.internal.world.source.YmirSourceStructures;
 import fr.paladium.ymir.lib.event.YmirWorldEvent;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -289,6 +290,9 @@ public final class YmirWorld {
 			this.fresh = !Ymir.exists(this.getName());
 			YmirWorldFiles.prepare(this.config);
 			this.bounds.addAll(YmirWorldZones.resolve(this.config));
+			if (this.config.getSource() != null) {
+				YmirSourceStructures.inst().get(this.config.getSource().getDirectory());
+			}
 			YmirWorldFiles.reset(this.getDirectory(), this.config);
 			this.reset = true;
 			this.prepared = true;

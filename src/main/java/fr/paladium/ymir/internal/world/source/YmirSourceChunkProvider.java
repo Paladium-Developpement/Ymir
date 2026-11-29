@@ -10,7 +10,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 import fr.paladium.ymir.lib.YmirWorldSource;
-import lombok.RequiredArgsConstructor;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
@@ -30,13 +29,19 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraftforge.event.ForgeEventFactory;
 
-@RequiredArgsConstructor
 public class YmirSourceChunkProvider implements IChunkProvider {
 
 	private final WorldServer world;
 	private final YmirWorldSource source;
+	private final YmirSourceStructureMap structures;
 	private final Set<Long> generated = new HashSet<>();
 	private final Map<Long, CompletableFuture<Optional<YmirSourceChunk>>> prefetched = new ConcurrentHashMap<>();
+
+	public YmirSourceChunkProvider(final WorldServer world, final YmirWorldSource source) {
+		this.world = world;
+		this.source = source;
+		this.structures = YmirSourceStructures.inst().get(source.getDirectory());
+	}
 
 	@Override
 	public boolean canSave() {
@@ -96,12 +101,12 @@ public class YmirSourceChunkProvider implements IChunkProvider {
 
 	@Override
 	public List<?> getPossibleCreatures(final EnumCreatureType type, final int x, final int y, final int z) {
-		return this.world.getBiomeGenForCoords(x, z).getSpawnableList(type);
+		return this.structures.getCreatures(type, this.source.getSourceX(x, z), y, this.source.getSourceZ(x, z), block -> this.world.getBlock(x, y - 1, z) == block).orElseGet(() -> this.world.getBiomeGenForCoords(x, z).getSpawnableList(type));
 	}
 
 	@Override
 	public ChunkPosition func_147416_a(final World world, final String structure, final int x, final int y, final int z) {
-		return null;
+		return this.structures.findNearest(structure, this.source.getSourceX(x, z), y, this.source.getSourceZ(x, z), (sourceX, sourceZ) -> this.source.contains(this.source.getWorldX(sourceX, sourceZ) >> 4, this.source.getWorldZ(sourceX, sourceZ) >> 4)).map(center -> new ChunkPosition(this.source.getWorldX(center[0], center[2]), center[1], this.source.getWorldZ(center[0], center[2]))).orElse(null);
 	}
 
 	public void prefetch(final int x, final int z) {

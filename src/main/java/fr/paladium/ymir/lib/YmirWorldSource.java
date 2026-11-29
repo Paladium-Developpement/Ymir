@@ -89,6 +89,14 @@ public final class YmirWorldSource {
 		return this.rotation.inverse().rotateZ(chunkX, chunkZ) + this.offsetZ;
 	}
 
+	public int getSourceX(final int x, final int z) {
+		return this.rotation.inverse().rotateX(x, z) + this.offsetX * 16;
+	}
+
+	public int getSourceZ(final int x, final int z) {
+		return this.rotation.inverse().rotateZ(x, z) + this.offsetZ * 16;
+	}
+
 	public double getWorldX(final double sourceX, final double sourceZ) {
 		return this.rotation.rotateX(sourceX - this.offsetX * 16D, sourceZ - this.offsetZ * 16D);
 	}
