@@ -59,7 +59,7 @@ public final class YmirSourceReader {
 		final int sourceX = source.getSourceChunkX(chunkX, chunkZ);
 		final int sourceZ = source.getSourceChunkZ(chunkX, chunkZ);
 		try {
-			return YmirRegionCache.inst().read(YmirRegionCache.inst().getFile(source.getDirectory(), sourceX, sourceZ), sourceX, sourceZ, false).map(root -> this.convert(root.getCompoundTag("Level"), source, sky));
+			return YmirRegionCache.inst().read(YmirRegionCache.inst().getFile(source.getDirectory(), sourceX, sourceZ), sourceX, sourceZ, false).map(root -> this.decorate(this.convert(root.getCompoundTag("Level"), source, sky), source, chunkX, chunkZ));
 		} catch (final IOException e) {
 			System.err.println("[Ymir] Unable to read the source chunk " + sourceX + ", " + sourceZ + " of " + source.getDirectory() + ": " + e.getMessage());
 			return Optional.empty();
@@ -68,6 +68,17 @@ public final class YmirSourceReader {
 
 	public CompletableFuture<Optional<YmirSourceChunk>> readAsync(final YmirWorldSource source, final int chunkX, final int chunkZ, final boolean sky) {
 		return CompletableFuture.supplyAsync(() -> this.read(source, chunkX, chunkZ, sky), this.executor);
+	}
+
+	private YmirSourceChunk decorate(final YmirSourceChunk chunk, final YmirWorldSource source, final int chunkX, final int chunkZ) {
+		if (source.getDecorator() != null) {
+			try {
+				source.getDecorator().decorate(chunkX, chunkZ, chunk.getStorages());
+			} catch (final RuntimeException e) {
+				System.err.println("[Ymir] The decorator of " + source.getDirectory() + " failed on the chunk " + chunkX + ", " + chunkZ + ": " + e);
+			}
+		}
+		return chunk;
 	}
 
 	private YmirSourceChunk convert(final NBTTagCompound level, final YmirWorldSource source, final boolean sky) {

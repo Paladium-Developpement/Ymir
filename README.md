@@ -139,6 +139,14 @@ source.read(chunkX, chunkZ).thenAccept(chunk -> chunk.ifPresent(storages -> stor
 
 La suite de `read` s'exécute hors du thread serveur : lisez les blocs, ne touchez pas au jeu. Les chunks lus ainsi (256 au plus par source) sont repris par le `preload` du monde créé avec cette source au lieu d'être relus, puis oubliés : ne modifiez pas les tableaux de blocs reçus. Les lectures d'un monde sans ciel (Nether) ne sont pas reprises.
 
+Pour ajouter des blocs à la carte sans la regénérer (minerais tirés à chaque monde), donnez un décorateur à la source :
+
+```java
+YmirWorldSource.create(map).decorator((chunkX, chunkZ, storages) -> ores.place(seed, chunkX, chunkZ, storages));
+```
+
+Il reçoit chaque chunk lu dans la carte, déjà décalé et tourné, en coordonnées du monde, juste après sa conversion et avant tout usage : pendant le préchargement et `read`, hors du thread serveur ; pour un chunk demandé sans préchargement prêt, sur le thread qui le demande. Il ne touche qu'aux tableaux de blocs reçus, sans lire le monde, et doit donner le même résultat à chaque lecture du même chunk (un chunk inchangé oublié puis relu doit revenir à l'identique) : tirez à partir d'une graine propre au monde et des coordonnées. Les tableaux de lumière ne sont pas recalculés : remplacez un bloc opaque par un bloc opaque qui n'émet pas de lumière. Une exception du décorateur est affichée et le chunk est gardé tel que lu.
+
 L'orientation des blocs vanilla est fournie (troncs, escaliers, lianes, torches, coffres, portes…). Un mod enregistre celle de ses blocs :
 
 ```java

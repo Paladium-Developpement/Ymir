@@ -31,6 +31,7 @@ public final class YmirWorldSource {
 	private int maxChunkX = Integer.MAX_VALUE;
 	private int maxChunkZ = Integer.MAX_VALUE;
 	private YmirWorldRotation rotation = YmirWorldRotation.NONE;
+	private YmirSourceDecorator decorator;
 
 	public static @NonNull YmirWorldSource create(final @NonNull File directory) {
 		return new YmirWorldSource(directory);
@@ -56,6 +57,11 @@ public final class YmirWorldSource {
 		this.minChunkZ = minChunkZ;
 		this.maxChunkX = maxChunkX;
 		this.maxChunkZ = maxChunkZ;
+		return this;
+	}
+
+	public @NonNull YmirWorldSource decorator(final @NonNull YmirSourceDecorator decorator) {
+		this.decorator = decorator;
 		return this;
 	}
 
