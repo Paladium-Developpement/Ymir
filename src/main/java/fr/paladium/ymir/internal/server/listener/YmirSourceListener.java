@@ -37,6 +37,8 @@ public class YmirSourceListener {
 	private final Field unloadModifiedViewChunks = this.findField(World.class, "unloadModifiedViewChunks");
 	private final Field viewRadius = ReflectionHelper.findField(PlayerManager.class, "field_72698_e", "playerViewRadius");
 	private final Field generationPrepared = this.findField(ChunkProviderServer.class, "generationPrepared");
+	private final Field spigotConfig = this.findField(World.class, "spigotConfig");
+	private final Field maxTrackingRange = this.spigotConfig == null ? null : this.findField(this.spigotConfig.getType(), "maxTrackingRange");
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void onLoad(final WorldEvent.Load event) {
@@ -60,9 +62,8 @@ public class YmirSourceListener {
 		final WorldServer world = (WorldServer) event.entity.worldObj;
 		if (world.theChunkProviderServer.currentChunkProvider instanceof YmirSourceChunkProvider) {
 			final YmirSourceChunkProvider provider = (YmirSourceChunkProvider) world.theChunkProviderServer.currentChunkProvider;
-			final int radius = this.getViewRadius(world);
-			provider.prefetch(event.newChunkX, event.newChunkZ, radius + 1);
-			provider.spawnCreatures(event.newChunkX, event.newChunkZ, radius);
+			provider.prefetch(event.newChunkX, event.newChunkZ, this.getViewRadius(world) + 1);
+			provider.spawnCreatures(event.newChunkX, event.newChunkZ, this.getSpawnRadius(world));
 		}
 	}
 
@@ -76,7 +77,7 @@ public class YmirSourceListener {
 		if (world.theChunkProviderServer.currentChunkProvider instanceof YmirSourceChunkProvider) {
 			final YmirSourceChunkProvider provider = (YmirSourceChunkProvider) world.theChunkProviderServer.currentChunkProvider;
 			provider.discard(event.getChunk());
-			provider.spawnCreatures(event.getChunk(), this.getViewRadius(world));
+			provider.spawnCreatures(event.getChunk(), this.getSpawnRadius(world));
 		}
 	}
 
@@ -166,6 +167,19 @@ public class YmirSourceListener {
 			return this.viewRadius.getInt(world.getPlayerManager());
 		} catch (final IllegalAccessException e) {
 			return MinecraftServer.getServer().getConfigurationManager().getViewDistance();
+		}
+	}
+
+	private int getSpawnRadius(final WorldServer world) {
+		final int radius = this.getViewRadius(world);
+		if (this.maxTrackingRange == null) {
+			return radius;
+		}
+
+		try {
+			return Math.min(radius, (this.maxTrackingRange.getInt(this.spigotConfig.get(world)) + 15 >> 4) + 1);
+		} catch (final IllegalAccessException e) {
+			return radius;
 		}
 	}
 
