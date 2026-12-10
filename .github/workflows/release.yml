@@ -22,7 +22,7 @@ jobs:
           java-version: '8'
           distribution: 'adopt'
       - name: Build with Gradle
-        run: chmod +x gradlew && ./gradlew build -PMAVEN_REPO_USER=${{ secrets.MAVEN_REPO_USER }} -PMAVEN_REPO_PASS=${{ secrets.MAVEN_REPO_PASS }}
+        run: chmod +x gradlew && ./gradlew build publish -PMAVEN_REPO_USER=${{ secrets.MAVEN_REPO_USER }} -PMAVEN_REPO_PASS=${{ secrets.MAVEN_REPO_PASS }}
       - name: 'Upload artifact'
         uses: actions/upload-artifact@v4
         with:
