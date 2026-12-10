@@ -4,6 +4,16 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Dev version (ex. 1.11.0-parrainage.1)'
+        required: true
+        type: string
+      repository:
+        description: 'Dev Maven repository (ex. gradle-dev-local)'
+        required: true
+        type: string
 
 env:
   FILE: ymir.jar
@@ -16,13 +26,29 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - name: Check version
+        if: github.event_name == 'push'
+        run: |
+          VERSION=$(grep -E "^(version[[:space:]=]|[[:space:]]*project\.version[[:space:]]*=)" build.gradle | tail -n 1 | tr -d '\r' | sed -E "s/^[^'\"]*['\"]([^'\"]*)['\"].*/\1/")
+          if [ "$VERSION" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "::error::build.gradle est en $VERSION mais le tag est $GITHUB_REF_NAME : monte la version avant de taguer"
+            exit 1
+          fi
+      - name: Set dev version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DEV_VERSION: ${{ inputs.version }}
+          DEV_REPOSITORY: ${{ inputs.repository }}
+        run: |
+          sed -i -E "s/^(version[[:space:]]*=?[[:space:]]*|[[:space:]]*project\.version[[:space:]]*=[[:space:]]*)(['\"])[^'\"]*(['\"])/\1\2$DEV_VERSION\3/" build.gradle
+          echo "PUBLISH_ARGS=-PartifactoryBaseUrl=http://repository.palagitium.dev/artifactory/$DEV_REPOSITORY" >> "$GITHUB_ENV"
       - name: Set up JDK 8
         uses: actions/setup-java@v4
         with:
           java-version: '8'
           distribution: 'adopt'
       - name: Build with Gradle
-        run: chmod +x gradlew && ./gradlew build publish -PMAVEN_REPO_USER=${{ secrets.MAVEN_REPO_USER }} -PMAVEN_REPO_PASS=${{ secrets.MAVEN_REPO_PASS }}
+        run: chmod +x gradlew && ./gradlew build publish -PMAVEN_REPO_USER=${{ secrets.MAVEN_REPO_USER }} -PMAVEN_REPO_PASS=${{ secrets.MAVEN_REPO_PASS }} $PUBLISH_ARGS
       - name: 'Upload artifact'
         uses: actions/upload-artifact@v4
         with:
@@ -32,6 +58,7 @@ jobs:
   release:
     name: Release Generator
     needs: build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
